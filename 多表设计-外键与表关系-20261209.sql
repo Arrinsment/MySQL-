@@ -1,3 +1,4 @@
+-- ===========================================一对多=====================================
 CREATE TABLE dept (
   id int unsigned PRIMARY KEY AUTO_INCREMENT COMMENT 'ID, 主键',
   name varchar(10) NOT NULL UNIQUE COMMENT '部门名称',
