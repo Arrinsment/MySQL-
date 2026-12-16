@@ -46,6 +46,12 @@ select   e.name,d.name from  emp e right  join dept d on e.dept_id = d.id;
 -- C. 查询工资 高于8000 的 所有员工的姓名, 和对应的部门名称 (左外连接)
 select  e.name,d.name from emp e left  join dept d on e.dept_id = d.id where  e.salary>8000;
 
+-- 复习重点(易混): on 和 where 的区别
+-- 内连接: 条件放on还是where,结果一样(都是取交集后再筛)
+-- 外连接: 不一样!on是"连接时"的条件,不满足也保留左表行(右边补null);
+--         where是"连接后"再筛,会把补null的行筛掉 → 左外连接实际变回内连接
+-- 所以外连接想保留左表全部,过滤右表的条件要放on,放where就白左外了
+
 
 
 -- ========================= 子查询 ================================
@@ -94,6 +100,10 @@ select * from  emp where  salary=5000 and  job = 5;
 -- 3.就是把上面和下面的给合并在一起
     select * from  emp where  salary=(select  emp.salary  from emp where name='李忠') and  job = ( select  emp.job from emp where name='李忠');
 
+-- 补充: 上面其实是"两个标量子查询"的写法,真正的行子查询长这样(一次查一行多列):
+select * from emp where (salary, job) = (select salary, job from emp where name = '李忠');
+-- 左边括号里几个字段,右边子查询就要查几个字段,顺序一一对应
+
 
 -- 表子查询
 -- A. 获取每个部门中薪资最高的员工信息
@@ -120,7 +130,8 @@ select  emp.* from  emp,dept where  emp.dept_id=dept.id and  dept.name='教研�
 
 -- 这里要去查询平均薪资要去用到 一个函数叫 avg
     select  avg(emp.salary) from  emp;
-    select * from emp where  emp.salary>(select  avg(emp.salary) from emp) and gender=1;
+-- 修正(2026-12-16): 题目是"低于",原来写成>了,应为<
+    select * from emp where  emp.salary<(select  avg(emp.salary) from emp) and gender=1;
 
 
 -- 3. 查询部门人数超过 10 人的部门名称 。
@@ -136,7 +147,7 @@ select d.name, count(d.name) from  emp e,dept d where e.dept_id=d.id group by d.
 -- 4. 查询在 "2010-05-01" 后入职，且薪资高于 10000 的 "教研部" 员工信息，并根据薪资倒序排序。
 -- SQL 关键字固定顺序： `SELECT ... FROM ... WHERE ... ORDER BY ...`
 
-    select * from emp  where (salary>10000 and entry_date>'2010-05-01' and emp.dept_id=(select dept.id from dept where name='教研部')) order by emp.salary desc
+    select * from emp  where (salary>10000 and entry_date>'2010-05-01' and emp.dept_id=(select dept.id from dept where name='教研部')) order by emp.salary desc;
 
 
 -- 5. 查询工资 低于本部门平均工资的员工信息
@@ -147,6 +158,20 @@ select d.name, count(d.name) from  emp e,dept d where e.dept_id=d.id group by d.
  -- 2.接下来把上面的看作是一个新的表,在去计算平均值
 
  select * from emp e,( select d.name ,avg(e.salary) avg_s  from emp e ,dept d where e.dept_id=d.id group by d.name)  a where  e.salary < a.avg_s;
+
+-- 复习重点: 上面这条有两个坑(详见 多表查询知识点整理-20261209.md)
+-- 坑1: 只比了工资没关联部门 → 变成"低于任意部门的平均工资",逻辑错
+-- 坑2: 用name关联不如用id,name可能重名
+-- 修正版: 子查询里带出部门id,外面用dept_id关联
+select e.*
+from emp e, (
+    select d.id dept_id, avg(e.salary) avg_s
+    from emp e, dept d
+    where e.dept_id = d.id
+    group by d.id
+) a
+where e.dept_id = a.dept_id
+  and e.salary < a.avg_s;
 
 
 

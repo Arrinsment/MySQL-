@@ -1,5 +1,16 @@
 -- 注释的写法是2个--加一个空格
 
+-- ============================================================
+-- 复习重点速览（2026-12-16 补充，复习先看这里）
+-- 1. 约束五件套：primary key / unique / not null / default / foreign key
+--    （auto_increment 不是约束，是自增属性，一般配主键用）
+-- 2. DQL 书写顺序：select→from→where→group by→having→order by→limit
+--    执行顺序：from→where→group by→算聚合→having→select→order by→limit
+-- 3. where 筛原始行(分组前)，having 筛聚合结果(分组后)
+-- 4. group by 之后 select 只能写：分组字段 + 聚合函数
+-- 5. 分页公式：起始索引 = (页码-1) * 每页条数
+-- ============================================================
+
 -- 查询所有数据库
 show databases ;
 
@@ -7,6 +18,7 @@ show databases ;
 use db01;
 
 -- 查询当前正在使用的数据库,select database() ,这是一个函数,是database(),database后面记得加括号!
+-- 补充: 后面的 db01 只是给结果起的别名,写不写都行,标准写法就是 select database();
 select  database() db01;
 
 -- 创建数据库
@@ -43,6 +55,17 @@ create  table  user(
     age       int                           comment '年龄',
     gender    char         default '男'     comment '性别'           -- 默认是男
 ) comment '这是一张用户表';
+
+-- 复习重点: 五大约束一张表记牢
+-- | 约束 | 关键字      | 作用                          |
+-- | 主键 | primary key | 非空+唯一,一张表只能有一个    |
+-- | 唯一 | unique      | 不能重复,但可以为null         |
+-- | 非空 | not null    | 必须给值                      |
+-- | 默认 | default     | 不给值就用默认值              |
+-- | 外键 | foreign key | 关联别的表的主键(见多表设计笔记) |
+-- auto_increment 是自增属性不是约束,删了数据它也不回头(接着最大值往上涨)
+-- 类型小知识: char定长(不够补空格,适合手机号/身份证这种固定长度),varchar变长(存多少占多少)
+-- unsigned=无符号,不存负数,正数范围翻倍;tinyint只占1字节,适合性别/职位这种状态值
 
 
 
@@ -102,12 +125,14 @@ drop  table  employee;
 -- DML : 数据操作语言
 -- DML : 插入数据 - insert
 -- 1. 为 emp 表的 username, password, name, gender, phone 字段插入值
-insert into emp(emp.username,emp.passworld,emp.name,emp.gender,emp.phone)values ('lihua','123','李华',1,'134345666');
+-- 修正(2026-12-16): INSERT 的列名列表里不能带表前缀(emp.username会报错),直接写列名
+-- (UPDATE 的 set 里带前缀倒是合法的,不用改)
+insert into emp(username,passworld,name,gender,phone)values ('lihua','123','李华',1,'134345666');
 
 
 -- 2. 为 emp 表的 所有字段插入值
 -- 方式一
-insert into emp(emp.id, emp.username, emp.passworld, emp.name, emp.gender, emp.phone, emp.job, emp.salary, emp.entry_date, emp.image, emp.create_time, emp.update_time)
+insert into emp(id, username, passworld, name, gender, phone, job, salary, entry_date, image, create_time, update_time)
                values(null,'zhansan','123456','张三',1,'13881801234',1,6000,'2020-01-01','2.jpg',now(),now());
 
 -- 方式二
@@ -116,7 +141,7 @@ insert into emp values(null,'lisi','123456','李四',1,'13890801234',1,6000,'202
 
 
 -- 3. 批量为 emp 表的 username, password, name, gender, phone  字段插入数据
-insert into  emp(emp.username,emp.passworld,emp.name,emp.gender,emp.phone)
+insert into  emp(username,passworld,name,gender,phone)
              values('yangyi','100000','杨一','1','1838081'),
              ('yanger','1000001','杨二','1','1838082');
 
@@ -137,6 +162,11 @@ update emp set emp.entry_date = '2010-01-01';
 
 -- 2. 删除 emp 表中的所有员工 后面没有加where,代表删除所有数据
 delete   from emp;
+
+-- 复习重点: delete vs truncate(面试爱问)
+-- delete 是DML: 一行行删,能加where,放在事务里能rollback
+-- truncate 是DDL: 直接把表砍了重建,不能加where,不能回滚,但快
+-- 删全表数据追求快用truncate,要留后悔药就用delete+事务
 
 
 
@@ -223,6 +253,7 @@ VALUES (1,'shinaian','123456','施耐庵',1,'13309090001',4,15000,'1.jpg','2000-
    select  * from emp where  entry_date between '2000-01-01' and '2010-01-01';
 
 -- 7. 查询 入职时间 在 '2000-01-01' (包含) 到 '2010-01-01'(包含) 之间 且 性别为女 的员工信息
+-- 补充: && 在MySQL里能用,但标准写法是 and,换个数据库就不认了,建议写 and
   select  * from emp where  (entry_date between '2000-01-01' and '2010-01-01')&& emp.gender =2;
 
 -- 8. 查询 职位是 2 (讲师), 3 (学工主管), 4 (教研主管) 的员工信息
@@ -288,6 +319,10 @@ VALUES (1,'shinaian','123456','施耐庵',1,'13309090001',4,15000,'1.jpg','2000-
 
     select emp.job,count(*) from emp where entry_date <='2015-01-01' group by  job having count(*) >=2 ;
 
+-- 复习重点: 这条SQL把核心考点全串起来了
+-- where先筛原始行(入职日期) → group by分组 → having再筛聚合结果(人数>=2)
+-- 口诀: where筛原材料,having筛成品;能放where的条件尽量放where(提前减少数据量)
+
 
 --  =================== 排序查询 ======================
 -- 1. 根据入职时间, 对员工进行升序排序
@@ -324,6 +359,7 @@ VALUES (1,'shinaian','123456','施耐庵',1,'13309090001',4,15000,'1.jpg','2000-
 
 
 -- 由此可以根据数学归纳法  推导出一个公式 :起始索引=(页码-1)*记录数
+-- 补充: 以后学的PageHelper分页插件,底层就是帮你自动拼这个limit,公式不用自己算了
 
 
 

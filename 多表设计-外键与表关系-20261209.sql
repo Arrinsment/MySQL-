@@ -72,6 +72,15 @@ INSERT INTO emp VALUES
 -- constraint 在这里是约束的意思
 alter table emp add  constraint fk_emp_dept_id foreign key (dept_id)     references  dept (id);
 
+-- 复习重点: 物理外键 vs 逻辑外键
+-- 物理外键: 就是上面这种,数据库强制保证一致性,删部门时若有员工引用会报错/按策略处理
+--           缺点: 每次增删改都要检查约束,影响性能;分库分表后没法用
+-- 逻辑外键: 只留dept_id字段不加constraint,一致性靠代码(Java)保证 → 互联网公司主流做法
+-- 外键的删除/更新策略(建外键时用 on delete / on update 指定):
+-- | no action / restrict | 默认,有引用就不让删/改        |
+-- | cascade              | 父表删/改,子表跟着删/改       |
+-- | set null             | 父表删了,子表外键置null(要求该列允许null) |
+
 --
 
 -- ===========================================一对一=====================================
@@ -98,6 +107,7 @@ create table tb_user_card(
     expire_begin date not null comment '有效期限-开始',
     expire_end date comment '有效期限-结束',
     user_id int unsigned not null unique comment '用户ID',
+    -- 复习重点: 一对一 = 外键 + unique!外键保证"找得到人",unique保证"一个人只能被一张身份证找"
     constraint fk_user_id foreign key (user_id) references tb_user(id)
 ) comment '用户信息表';
 
@@ -110,6 +120,7 @@ insert into tb_user_card values (1,'汉','1960-11-06','100000100000100001','朝�
 
 --  ======================================多对多=============================
 --  当然为了去描述清楚这个多对多的关系,他实际上是引入了,第三张表
+--  复习重点: 中间表至少两个外键分别指向两张主表;实际项目常把(student_id,course_id)设联合唯一,防止重复选课
 create table tb_student(
     id int auto_increment primary key comment '主键ID',
     name varchar(10) comment '姓名',
@@ -144,8 +155,9 @@ create table  emp_expr(
 
 id  int  unsigned primary key auto_increment comment  'ID,主键',
 -- 这里在数据库中入职时间记录的年月日,所以用date,如果是年月日,时分秒就用datetime
-begin date comment  '开始时间',
-end   date comment  '结束时间',
+-- 修正(2026-12-16): end是MySQL保留字,做列名必须加反引号,begin也建议加,否则建表报错
+`begin` date comment  '开始时间',
+`end`   date comment  '结束时间',
 -- `varchar` 可以理解成数据库里用来存字符串的类型,你要自己放长度,
 -- 是变长的。你只存 3 个字，就只占用对应少量空间，不会直接占满你设置的最大长度，这也是它比 `char` 好用的地方。
 -- 实际写 `varchar(20)`：就是最多存 20 个文字 / 符号
@@ -156,4 +168,4 @@ job varchar(50) comment  '职位',
 -- 这里依然选择去使用逻辑外键(就是不要让数据库强行使用物理外键的方式,关联起来,让数据库只负责管理数据的作用)
 emp_id int unsigned comment '关联的员工的ID'
 
-) comment  '工作经历表'
+) comment  '工作经历表';
