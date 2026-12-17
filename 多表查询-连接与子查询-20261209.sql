@@ -27,6 +27,31 @@ select emp.id ,emp.name,dept.name from emp join dept on emp.dept_id=dept.id and 
 -- 为表去取别名(在表名字的后面去加个 as 然后接着跟上你要去取的别名(emp as e)当然这个as 也是可以去省略的)
 select e.id ,e.name,d.name from emp e,dept d where e.dept_id=d.id and  e.gender=1 and e.salary>8000;
 
+-- ========================= 别名as补充(2026-12-17) =========================
+-- 复习重点: as 不管列别名还是表别名,都可以省略,直接跟名字就行
+-- 表别名: from emp as e 等价于 from emp e (上面其实一直在省略)
+-- 列别名: select e.name as masterName 等价于 select e.name masterName
+
+-- 1.列别名: 给查出来的列换个名字,两种写法效果一模一样
+select e.name as masterName from emp e;
+select e.name masterName from emp e;
+
+-- 2.计算列起别名: case when 算出来的新列,数据库表里本来没有这列,要自己起名
+-- 比如班级状态: 当前时间>结课时间→已结课; 当前时间<开课时间→未开班; 否则在读中
+select c.*,
+       (case when now() > c.end_date then '已结课'
+             when now() < c.begin_date then '未开班'
+             else '在读中' end) as status
+from clazz c;
+-- 注意: end 是 case 的结束标记(相当于if-else的闭合括号),as status 才是起别名
+-- as 也能省,写成 end) status 一样跑,之前统计职位人数里的 end) pos 就是这种省略写法
+
+-- 3.什么时候建议留着as: case when/函数这种长表达式后面留as,一眼看出"这里开始起别名"
+--   短列(e.name masterName)省了无所谓,语法上随便省,可读性上长表达式留着
+
+-- 4.和MyBatis的关系: 别名要和实体类属性名对上,才能自动封装
+-- e.name as masterName → 封装进Clazz类的masterName属性; 不起别名的话,name列对不上masterName
+
 -- =============================== 外连接 ============================
 -- A. 查询员工表 所有 员工的姓名, 和对应的部门名称 (左外连接)
 -- 左外连接是完全包括左表的数据还有左右表的交集 ,要用到 A left outer(可以省略) join B,左表放A的位置,右表放B的位置,后面加上一个 on在加上一个联查条件
